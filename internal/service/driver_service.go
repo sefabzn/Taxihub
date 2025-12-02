@@ -32,12 +32,12 @@ func (s *driverService) RegisterDriver(ctx context.Context, driver *domain.Drive
 }
 
 func (s *driverService) UpdateDriver(ctx context.Context, id string, driver *domain.Driver) error {
-	// Güncellenecek alanları bir map'e çeviriyoruz
+	// Güncellenecek alanları tutacak map
 	updates := map[string]interface{}{
 		"updatedAt": time.Now(),
 	}
 
-	// Sadece dolu gelen alanları güncelle (Partial Update mantığı)
+	//String alanları kontrol et (Boş değilse güncelleme listesine ekle)
 	if driver.FirstName != "" {
 		updates["firstName"] = driver.FirstName
 	}
@@ -47,11 +47,26 @@ func (s *driverService) UpdateDriver(ctx context.Context, id string, driver *dom
 	if driver.Plate != "" {
 		updates["plate"] = driver.Plate
 	}
+	if driver.TaxiType != "" {
+		updates["taxiType"] = driver.TaxiType
+	}
+	if driver.CarBrand != "" {
+		updates["carBrand"] = driver.CarBrand
+	}
+	if driver.CarModel != "" {
+		updates["carModel"] = driver.CarModel
+	}
+
 	if driver.Location.Lat != 0 {
 		updates["location.lat"] = driver.Location.Lat
 	}
 	if driver.Location.Lon != 0 {
 		updates["location.lon"] = driver.Location.Lon
+	}
+
+	//  Eğer sadece updatedAt dışında güncellenecek veri yoksa veritabanına gitme (Optimizasyon)
+	if len(updates) == 1 {
+		return nil
 	}
 
 	return s.repo.Update(ctx, id, updates)
