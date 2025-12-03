@@ -41,12 +41,11 @@ func main() {
 	}
 
 	e.Use(middleware.RateLimiterWithConfig(config))
-
 	// Docker Compose ile çalışırken burası "http://driver-service:4041" olacak.
 	// Local test için "http://localhost:4041"
 	driverServiceAddr := os.Getenv("DRIVER_SERVICE_URL")
 	if driverServiceAddr == "" {
-		driverServiceAddr = "http://localhost:8081"
+		driverServiceAddr = "http://localhost:4041"
 	}
 	driverServiceURL, err := url.Parse(driverServiceAddr)
 	if err != nil {

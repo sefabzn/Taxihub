@@ -35,6 +35,14 @@ services:
       - DRIVER_SERVICE_URL=http://driver-service:4041 # "driver-service"  referans
     depends_on:
       - driver-service
-
+  swagger-ui:
+    image: swaggerapi/swagger-ui
+    container_name: taxihub-swagger
+    ports:
+      - "4042:8080" 
+    volumes:
+      - ./docs/openapi.yml:/openapi.yml # yml dosyasını container'a mount ediyoruz
+    environment:
+      - SWAGGER_JSON=/openapi.yml # Swagger UI'a hangi dosyayı okuyacağını söylüyoruz
 volumes:
   mongo_data:

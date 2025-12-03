@@ -1,0 +1,214 @@
+openapi: 3.0.0
+info:
+  title: BiTaksi TaxiHub Driver API
+  version: 1.0.0
+  description: |
+    Microservice responsible for managing taxi drivers and performing location-based searches.
+    Access to this API is protected via JWT Authentication.
+
+servers:
+  - url: http://localhost:4040
+    description: API Gateway Entry Point (Localhost)
+
+# Tüm sistem JWT korumalı olduğu için global security tanımı yapıyoruz.
+security:
+  - BearerAuth: []
+
+paths:
+  /drivers:
+    post:
+      tags:
+        - Drivers
+      summary: Register a new driver
+      description: Creates a new driver record in the database.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DriverInput'
+      responses:
+        '201':
+          description: Driver successfully created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    example: "6516c7e2..."
+        '400':
+          description: Invalid input data.
+        '500':
+          description: Internal Server Error.
+
+    get:
+      tags:
+        - Drivers
+      summary: List all drivers
+      description: Retrieves a paginated list of drivers.
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+          description: Page number for pagination.
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            default: 10
+          description: Number of items per page.
+      responses:
+        '200':
+          description: List of drivers.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Driver'
+        '500':
+          description: Internal Server Error.
+
+  /drivers/nearby:
+    get:
+      tags:
+        - Drivers
+      summary: Find nearby drivers
+      description: Lists drivers within a 6km radius using Haversine formula.
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema:
+            type: number
+            format: double
+          description: Latitude of the search center.
+        - name: lon
+          in: query
+          required: true
+          schema:
+            type: number
+            format: double
+          description: Longitude of the search center.
+        - name: taxiType
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Filter by taxi type (e.g., sari, turkuaz).
+      responses:
+        '200':
+          description: List of nearby drivers sorted by distance.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DriverNearbyResult'
+        '400':
+          description: Missing lat/lon parameters.
+        '500':
+          description: Internal Server Error.
+
+  /drivers/{id}:
+    put:
+      tags:
+        - Drivers
+      summary: Update driver details
+      description: Updates specific fields of a driver (Partial Update).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: MongoDB Object ID of the driver.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DriverInput'
+      responses:
+        '200':
+          description: Driver updated successfully.
+        '400':
+          description: Invalid ID or request body.
+        '500':
+          description: Internal Server Error or Driver not found.
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Location:
+      type: object
+      properties:
+        lat:
+          type: number
+          format: double
+          example: 41.0082
+        lon:
+          type: number
+          format: double
+          example: 28.9784
+
+    DriverInput:
+      type: object
+      properties:
+        firstName:
+          type: string
+          example: "Ahmet"
+        lastName:
+          type: string
+          example: "Yilmaz"
+        plate:
+          type: string
+          example: "34TAC123"
+        taxiType:
+          type: string
+          example: "sari"
+        carBrand:
+          type: string
+          example: "Fiat"
+        carModel:
+          type: string
+          example: "Egea"
+        location:
+          $ref: '#/components/schemas/Location'
+
+    Driver:
+      allOf:
+        - $ref: '#/components/schemas/DriverInput'
+        - type: object
+          properties:
+            id:
+              type: string
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+
+    DriverNearbyResult:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        plate:
+          type: string
+        distanceKm:
+          type: number
+          format: double
+          example: 1.25
