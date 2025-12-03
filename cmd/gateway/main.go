@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"time"
 
+	echojwt "github.com/labstack/echo-jwt/v4"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
 )
@@ -28,8 +29,7 @@ func main() {
 			middleware.RateLimiterMemoryStoreConfig{Rate: 20, Burst: 5, ExpiresIn: 1 * time.Minute},
 		),
 		IdentifierExtractor: func(ctx echo.Context) (string, error) {
-			id := ctx.RealIP()
-			return id, nil
+			return ctx.RealIP(), nil
 		},
 		ErrorHandler: func(context echo.Context, err error) error {
 			return context.JSON(429, map[string]string{"error": "Too many requests. Please slow down."})
@@ -62,8 +62,15 @@ func main() {
 
 	// Proxy Middleware'ini "/drivers" grubuna uygula
 	// 4040 portuna yapılan istekler 4041 portunda çalışan servisimize yönlendirilecek
-	e.Group("/drivers", middleware.Proxy(balancer))
+	g := e.Group("/drivers")
 
+	g.Use(echojwt.WithConfig(echojwt.Config{
+		SigningKey: []byte("mysupersecretsuperstrongsuperlongsecretkey"), //Key jwt HS256 algoritmasına uyacak uzunlukta oluşturuldu.
+		//  İstek atılan client tarafında bu keye göre otomatik bir jwt oluşturuluyor ve authentication için kullanılıyor (bknz. Postman Authorization Header).
+		//  Gerçek ortamlarda env'den okunmalı!
+	}))
+
+	g.Use(middleware.Proxy(balancer))
 	log.Println("API Gateway 4040 portunda başlatılıyor...")
 	if err := e.Start(":4040"); err != nil {
 		log.Fatal(err)
