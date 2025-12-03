@@ -15,6 +15,24 @@ security:
   - BearerAuth: []
 
 paths:
+  /auth/token:
+    get:
+      tags:
+        - Auth
+      summary: Get Access Token (Mock Login)
+      description: Returns a valid JWT token for testing purposes (No credentials required).
+      security: [] # Bu endpoint'in kilidini açıyoruz (Public)
+      responses:
+        '200':
+          description: Token generated successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                    example: "eyJh"
   /drivers:
     post:
       tags:
@@ -85,6 +103,7 @@ paths:
           required: true
           schema:
             type: number
+            default: 41.0092
             format: double
           description: Latitude of the search center.
         - name: lon
@@ -92,6 +111,7 @@ paths:
           required: true
           schema:
             type: number
+            default: 28.9884
             format: double
           description: Longitude of the search center.
         - name: taxiType

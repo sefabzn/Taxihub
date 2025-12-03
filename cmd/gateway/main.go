@@ -2,14 +2,21 @@ package main
 
 import (
 	"log"
+	"net/http"
 	"net/url"
 	"os"
 	"time"
 
+	"github.com/golang-jwt/jwt/v5"
 	echojwt "github.com/labstack/echo-jwt/v4"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
 )
+
+// Token yanıtı için struct
+type LoginResponse struct {
+	Token string `json:"token"`
+}
 
 func main() {
 	e := echo.New()
@@ -20,9 +27,27 @@ func main() {
 	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
 		AllowOrigins: []string{"*"},
 		AllowMethods: []string{echo.GET, echo.PUT, echo.POST, echo.DELETE},
-		AllowHeaders: []string{"Content-Type"},
+		AllowHeaders: []string{"Origin, Content-Type, Accept, Authorization"},
 	})) // Frontend bağlantısı için CORS
+	//JWT authorization özellikle swagger clienti için
+	// işimiz kolaylaşsın diye mock bir login işlemiyle hallediliyor
+	e.GET("/auth/token", func(c echo.Context) error {
+		// Token oluştur
+		token := jwt.New(jwt.SigningMethodHS256)
 
+		// Claim'leri (Payload) ayarla
+		claims := token.Claims.(jwt.MapClaims)
+		claims["name"] = "BiTaksi Developer"
+		claims["admin"] = true
+		claims["exp"] = time.Now().Add(time.Hour * 72).Unix() // 3 Gün geçerli
+
+		t, err := token.SignedString([]byte("mysupersecretsuperstrongsuperlongsecretkey"))
+		if err != nil {
+			return err
+		}
+
+		return c.JSON(http.StatusOK, LoginResponse{Token: t})
+	})
 	// Her bir IP adresi için saniyede 20 istek limiti koyuyoruz.
 	config := middleware.RateLimiterConfig{
 		Skipper: middleware.DefaultSkipper,
