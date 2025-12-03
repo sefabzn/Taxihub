@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"net/url"
+	"time"
 
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
@@ -14,12 +15,31 @@ func main() {
 	// Temel Middleware'ler
 	e.Use(middleware.Logger())  // İstekleri logla
 	e.Use(middleware.Recover()) // Panikleri yakala ve servisi ayakta tut
-	e.Use(middleware.CORS())
 	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
 		AllowOrigins: []string{"*"},
 		AllowMethods: []string{echo.GET, echo.PUT, echo.POST, echo.DELETE},
 		AllowHeaders: []string{"Content-Type"},
 	})) // Frontend bağlantısı için CORS
+
+	// Her bir IP adresi için saniyede 20 istek limiti koyuyoruz.
+	config := middleware.RateLimiterConfig{
+		Skipper: middleware.DefaultSkipper,
+		Store: middleware.NewRateLimiterMemoryStoreWithConfig(
+			middleware.RateLimiterMemoryStoreConfig{Rate: 20, Burst: 5, ExpiresIn: 1 * time.Minute},
+		),
+		IdentifierExtractor: func(ctx echo.Context) (string, error) {
+			id := ctx.RealIP()
+			return id, nil
+		},
+		ErrorHandler: func(context echo.Context, err error) error {
+			return context.JSON(429, map[string]string{"error": "Too many requests. Please slow down."})
+		},
+		DenyHandler: func(context echo.Context, identifier string, err error) error {
+			return context.JSON(429, map[string]string{"error": "Too many requests. Please slow down."})
+		},
+	}
+
+	e.Use(middleware.RateLimiterWithConfig(config))
 
 	// Docker Compose ile çalışırken burası "http://driver-service:4041" olacak.
 	// Local test için "http://localhost:4041"
@@ -41,7 +61,7 @@ func main() {
 	balancer := middleware.NewRoundRobinBalancer(targets)
 
 	// Proxy Middleware'ini "/drivers" grubuna uygula
-	// İstemci: http://localhost:4040/drivers -> Gateway -> http://localhost:4041/drivers
+	// 4040 portuna yapılan istekler 4041 portunda çalışan servisimize yönlendirilecek
 	e.Group("/drivers", middleware.Proxy(balancer))
 
 	log.Println("API Gateway 4040 portunda başlatılıyor...")
