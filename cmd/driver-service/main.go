@@ -53,9 +53,9 @@ func main() {
 	// Handler'ı başlatma ve Echo'ya route'ları ekleme
 	handler.NewDriverHandler(e, svc)
 
-	// Gateway 8080'de çalışacağı için Driver Service'i 8081'e alıyoruz.
-	log.Println("Driver Service 8081 portunda başlatılıyor...")
-	if err := e.Start(":8081"); err != nil {
+	// Gateway 4040 portunda çalışacağı için Driver Service'i 8081'e alıyoruz.
+	log.Println("Driver Service 4041 portunda başlatılıyor...")
+	if err := e.Start(":4041"); err != nil {
 		log.Fatal(err)
 	}
 }
