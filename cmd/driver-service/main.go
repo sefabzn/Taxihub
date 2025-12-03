@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log"
+	"os"
 	"time"
 
 	"github.com/labstack/echo/v4"
@@ -23,8 +24,11 @@ func main() {
 
 	// Eğer Docker Compose ile çalıştıracaksan burası "mongodb://mongodb:27017" olmalı.
 	// Local test için "mongodb://localhost:27017"
-	mongoURI := "mongodb://localhost:27017"
-
+	mongoURI := os.Getenv("MONGO_URI")
+	// docker-compose.ymldaki Environment Variable'dan oku, yoksa localhost kullan (Fallback)
+	if mongoURI == "" {
+		mongoURI = "mongodb://localhost:27017"
+	}
 	client, err := mongo.Connect(ctx, options.Client().ApplyURI(mongoURI))
 	if err != nil {
 		log.Fatal(err)

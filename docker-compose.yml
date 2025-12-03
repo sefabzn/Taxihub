@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  #  Veritabanı
+  mongodb:
+    image: mongo:latest
+    container_name: taxihub-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db # Veriler kaybolmasın diye volume kullanıyoruz
+
+  # Driver Service 
+  driver-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.driver
+    container_name: taxihub-driver
+    ports:
+      - "4041:4041"
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017 # "mongodb" servisine referans veriyoruz
+    depends_on:
+      - mongodb
+
+  # API Gateway 
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile.gateway
+    container_name: taxihub-gateway
+    ports:
+      - "4040:4040"
+    environment:
+      - DRIVER_SERVICE_URL=http://driver-service:4041 # "driver-service"  referans
+    depends_on:
+      - driver-service
+
+volumes:
+  mongo_data:
