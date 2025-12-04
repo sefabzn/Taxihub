@@ -85,6 +85,8 @@ func (m *mongoDriverRepository) FindNearby(ctx context.Context, lat, lon float64
 
 	if taxiType != "" {
 		filter["taxiType"] = taxiType
+	} else {
+		filter["taxiType"] = bson.M{"$exists": true} // Taksi tipi belirtilmemişse taxiType alanına sahip tüm kayıtları getir
 	}
 
 	cursor, err := m.collection.Find(ctx, filter)
