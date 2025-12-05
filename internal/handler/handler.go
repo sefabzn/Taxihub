@@ -2,6 +2,7 @@ package handler
 
 import (
 	"errors"
+	"log/slog"
 	"net/http"
 	"strconv"
 
@@ -12,11 +13,13 @@ import (
 
 type DriverHandler struct {
 	service domain.DriverService
+	logger  *slog.Logger
 }
 
-func NewDriverHandler(e *echo.Echo, service domain.DriverService) {
+func NewDriverHandler(e *echo.Echo, service domain.DriverService, logger *slog.Logger) {
 	h := &DriverHandler{
 		service: service,
+		logger:  logger,
 	}
 
 	// Route Gruplaması
@@ -32,14 +35,18 @@ func (h *DriverHandler) RegisterDriver(c echo.Context) error {
 	var driver domain.Driver
 	// JSON body'yi struct'a bind et
 	if err := c.Bind(&driver); err != nil {
+		h.logger.Warn("Failed to bind driver request", "error", err)
 		return c.JSON(http.StatusBadRequest, utils.ErrorResponse("Invalid request format", err))
 	}
 
 	id, err := h.service.RegisterDriver(c.Request().Context(), &driver)
 	if err != nil {
+		// Loglama service katmanında yapıldı, burada sadece error dönüyoruz veya handler seviyesinde ekstra log atıyoruz
+		h.logger.Error("Failed to register driver", "error", err)
 		return c.JSON(http.StatusInternalServerError, utils.ErrorResponse("The driver could not be saved.", err))
 	}
 
+	h.logger.Info("Driver registered", "id", id)
 	return c.JSON(http.StatusCreated, utils.SuccessResponse("The driver was successfully created.", map[string]string{
 		"id": id,
 	}))
@@ -51,6 +58,7 @@ func (h *DriverHandler) ListDrivers(c echo.Context) error {
 
 	drivers, err := h.service.ListDrivers(c.Request().Context(), page, pageSize)
 	if err != nil {
+		h.logger.Error("Failed to list drivers", "error", err)
 		return c.JSON(http.StatusInternalServerError, utils.ErrorResponse("Drivers could not be listed", err))
 	}
 
@@ -75,6 +83,7 @@ func (h *DriverHandler) FindNearbyDrivers(c echo.Context) error {
 
 	results, err := h.service.FindNearbyDrivers(c.Request().Context(), lat, lon, taxiType)
 	if err != nil {
+		h.logger.Error("Failed to find nearby drivers", "error", err)
 		return c.JSON(http.StatusInternalServerError, utils.ErrorResponse("An error occurred while searching for a driver nearby", err))
 	}
 
@@ -86,12 +95,15 @@ func (h *DriverHandler) UpdateDriver(c echo.Context) error {
 	var driver domain.Driver
 
 	if err := c.Bind(&driver); err != nil {
+		h.logger.Warn("Failed to bind update driver request", "error", err)
 		return c.JSON(http.StatusBadRequest, utils.ErrorResponse("Invalid request format", err))
 	}
 
 	if err := h.service.UpdateDriver(c.Request().Context(), id, &driver); err != nil {
+		h.logger.Error("Failed to update driver", "id", id, "error", err)
 		return c.JSON(http.StatusInternalServerError, utils.ErrorResponse("The driver could not be updated", err))
 	}
 
+	h.logger.Info("Driver updated", "id", id)
 	return c.JSON(http.StatusOK, utils.SuccessResponse("The driver has been successfully updated.", nil))
 }

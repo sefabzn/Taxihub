@@ -59,6 +59,7 @@ The services are orchestrated using `docker-compose`, allowing the entire applic
 *   **Containerized:** The entire application is containerized using Docker, making it easy to deploy and run in any environment.
 *   **API Documentation:** Interactive API documentation is available through Swagger UI.
 *   **Input Validation:** Robust input validation using struct tags to ensure data integrity.
+*   **Structured Logging:** Uses `log/slog` for consistent JSON-formatted application logs.
 
 ## API Endpoints
 

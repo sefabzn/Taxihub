@@ -2,6 +2,7 @@ package service_test
 
 import (
 	"context"
+	"log/slog"
 	"testing"
 
 	"github.com/sefabzn/TaxiHub/internal/domain"
@@ -48,7 +49,7 @@ func (m *MockDriverRepo) List(ctx context.Context, page, pageSize int) ([]domain
 
 func TestRegisterDriver_Success(t *testing.T) {
 	mockRepo := new(MockDriverRepo)
-	svc := service.NewDriverService(mockRepo)
+	svc := service.NewDriverService(mockRepo, slog.Default())
 
 	newDriver := &domain.Driver{
 		FirstName: "Sefa",
@@ -71,7 +72,7 @@ func TestRegisterDriver_Success(t *testing.T) {
 
 func TestRegisterDriver_ValidationErrors(t *testing.T) {
 	mockRepo := new(MockDriverRepo)
-	svc := service.NewDriverService(mockRepo)
+	svc := service.NewDriverService(mockRepo, slog.Default())
 	ctx := context.Background()
 
 	tests := []struct {
@@ -124,7 +125,7 @@ func TestRegisterDriver_ValidationErrors(t *testing.T) {
 // FindNearbyDrivers mantığını test ediyoruz (Sıralama ve Filtreleme)
 func TestFindNearbyDrivers_Logic(t *testing.T) {
 	mockRepo := new(MockDriverRepo)
-	svc := service.NewDriverService(mockRepo)
+	svc := service.NewDriverService(mockRepo, slog.Default())
 	ctx := context.Background()
 
 	myLat, myLon := 41.0600, 29.0000

@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	"log"
+	"log/slog"
 	"os"
 	"time"
 
@@ -17,6 +17,10 @@ import (
 )
 
 func main() {
+	// Initialize structured logger
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	slog.SetDefault(logger)
+
 	// Gerçek projelerde bu URL environment variable'dan (pkg/config) okunmalıdır fakat bu case study için manuel giriyoruz.
 	// Docker ile çalışırken host "mongodb" olacak, şimdilik localhost.
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -31,13 +35,15 @@ func main() {
 	}
 	client, err := mongo.Connect(ctx, options.Client().ApplyURI(mongoURI))
 	if err != nil {
-		log.Fatal(err)
+		logger.Error("Failed to create MongoDB client", "error", err)
+		os.Exit(1)
 	}
 
 	if err := client.Ping(ctx, nil); err != nil {
-		log.Fatal("MongoDB'ye bağlanılamadı:", err)
+		logger.Error("MongoDB'ye bağlanılamadı", "error", err)
+		os.Exit(1)
 	}
-	log.Println("MongoDB bağlantısı başarılı!")
+	logger.Info("MongoDB bağlantısı başarılı!")
 
 	//  Veritabanı Seçimi
 	db := client.Database("taxihub_db")
@@ -45,7 +51,7 @@ func main() {
 	// Dependency Injection (Katmanların Bağlanması)
 	// Repo => Service => Handler
 	var repo domain.DriverRepository = repository.NewMongoDriverRepository(db)
-	var svc domain.DriverService = service.NewDriverService(repo)
+	var svc domain.DriverService = service.NewDriverService(repo, logger)
 
 	// Echo Framework başlatma
 	e := echo.New()
@@ -55,10 +61,11 @@ func main() {
 	e.Use(middleware.Recover())
 
 	// Handler'ı başlatma ve Echo'ya route'ları ekleme
-	handler.NewDriverHandler(e, svc)
+	handler.NewDriverHandler(e, svc, logger)
 
-	log.Println("Driver Service 4041 portunda başlatılıyor...")
+	logger.Info("Driver Service 4041 portunda başlatılıyor...")
 	if err := e.Start(":4041"); err != nil {
-		log.Fatal(err)
+		logger.Error("Failed to start server", "error", err)
+		os.Exit(1)
 	}
 }

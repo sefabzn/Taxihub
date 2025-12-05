@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"log/slog"
 	"math"
 	"sort"
 	"time"
@@ -13,21 +14,30 @@ import (
 type driverService struct {
 	repo     domain.DriverRepository
 	validate *validator.Validate
+	logger   *slog.Logger
 }
 
-func NewDriverService(repo domain.DriverRepository) domain.DriverService {
+func NewDriverService(repo domain.DriverRepository, logger *slog.Logger) domain.DriverService {
 	return &driverService{
 		repo:     repo,
 		validate: validator.New(),
+		logger:   logger,
 	}
 }
 
 func (s *driverService) RegisterDriver(ctx context.Context, driver *domain.Driver) (string, error) {
 	if err := s.validate.Struct(driver); err != nil {
+		s.logger.Warn("Driver validation failed", "error", err, "driver", driver)
 		return "Error registering the driver", err
 	}
 
-	return s.repo.Create(ctx, driver)
+	id, err := s.repo.Create(ctx, driver)
+	if err != nil {
+		s.logger.Error("Failed to create driver", "error", err)
+		return "", err
+	}
+	s.logger.Info("Driver registered successfully", "id", id)
+	return id, nil
 }
 
 func (s *driverService) UpdateDriver(ctx context.Context, id string, driver *domain.Driver) error {
