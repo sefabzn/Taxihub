@@ -69,6 +69,58 @@ func TestRegisterDriver_Success(t *testing.T) {
 	mockRepo.AssertExpectations(t)
 }
 
+func TestRegisterDriver_ValidationErrors(t *testing.T) {
+	mockRepo := new(MockDriverRepo)
+	svc := service.NewDriverService(mockRepo)
+	ctx := context.Background()
+
+	tests := []struct {
+		name    string
+		driver  *domain.Driver
+		wantErr bool
+	}{
+		{
+			name: "FirstName boş",
+			driver: &domain.Driver{
+				LastName: "Bazan",
+				Plate:    "34TAC123",
+				Location: domain.Location{Lat: 41.0, Lon: 29.0},
+			},
+			wantErr: true,
+		},
+		{
+			name: "Plaka Boş",
+			driver: &domain.Driver{
+				FirstName: "Sefa",
+				LastName:  "Bazan",
+				Location:  domain.Location{Lat: 41.0, Lon: 29.0},
+			},
+			wantErr: true,
+		},
+		{
+			name: "Koordinat yanlış",
+			driver: &domain.Driver{
+				FirstName: "Sefa",
+				LastName:  "Bazan",
+				Plate:     "34TAC123",
+				Location:  domain.Location{Lat: 100.0, Lon: 29.0},
+			},
+			wantErr: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := svc.RegisterDriver(ctx, tt.driver)
+			if tt.wantErr {
+				assert.Error(t, err)
+			} else {
+				assert.NoError(t, err)
+			}
+		})
+	}
+}
+
 // FindNearbyDrivers mantığını test ediyoruz (Sıralama ve Filtreleme)
 func TestFindNearbyDrivers_Logic(t *testing.T) {
 	mockRepo := new(MockDriverRepo)

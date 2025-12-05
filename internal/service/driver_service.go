@@ -2,30 +2,29 @@ package service
 
 import (
 	"context"
-	"errors"
 	"math"
 	"sort"
 	"time"
 
+	"github.com/go-playground/validator/v10"
 	"github.com/sefabzn/TaxiHub/internal/domain"
 )
 
 type driverService struct {
-	repo domain.DriverRepository
+	repo     domain.DriverRepository
+	validate *validator.Validate
 }
 
 func NewDriverService(repo domain.DriverRepository) domain.DriverService {
-	return &driverService{repo: repo}
+	return &driverService{
+		repo:     repo,
+		validate: validator.New(),
+	}
 }
 
 func (s *driverService) RegisterDriver(ctx context.Context, driver *domain.Driver) (string, error) {
-	if driver.FirstName == "" || driver.LastName == "" || driver.Plate == "" {
-		return "", errors.New("required fields are missing")
-	}
-
-	// Koordinat kontrolü
-	if driver.Location.Lat < -90 || driver.Location.Lat > 90 || driver.Location.Lon < -180 || driver.Location.Lon > 180 {
-		return "", errors.New("invalid coordinates")
+	if err := s.validate.Struct(driver); err != nil {
+		return "Error registering the driver", err
 	}
 
 	return s.repo.Create(ctx, driver)
