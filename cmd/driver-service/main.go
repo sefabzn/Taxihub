@@ -3,7 +3,10 @@ package main
 import (
 	"context"
 	"log/slog"
+	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/labstack/echo/v4"
@@ -21,7 +24,7 @@ func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	slog.SetDefault(logger)
 
-	// Gerçek projelerde bu URL environment variable'dan (pkg/config) okunmalıdır fakat bu case study için manuel giriyoruz.
+	// Gerçek projelerde bu URL environment variable'dan okunmalıdır fakat bu case study için manuel giriyoruz.
 	// Docker ile çalışırken host "mongodb" olacak, şimdilik localhost.
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -63,9 +66,35 @@ func main() {
 	// Handler'ı başlatma ve Echo'ya route'ları ekleme
 	handler.NewDriverHandler(e, svc, logger)
 
-	logger.Info("Driver Service 4041 portunda başlatılıyor...")
-	if err := e.Start(":4041"); err != nil {
-		logger.Error("Failed to start server", "error", err)
-		os.Exit(1)
+	// Driver service'i ayrı bir go routine'da başlatma
+	go func() {
+		logger.Info("Driver Service 4041 portunda başlatılıyor...")
+		if err := e.Start(":4041"); err != nil && err != http.ErrServerClosed {
+			logger.Error("Failed to start server", "error", err)
+			os.Exit(1)
+		}
+	}()
+
+	// Sunucuyu "gracefully" şekilde kapatmak için
+	// diğer bütün servislere  (mongodb vs.) mevcut işlemlerini bitirmesi için maksimum10 saniye bekliyoruz.
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
+	<-quit
+	logger.Info("Shutting down server...")
+
+	ctxShutdown, cancelShutdown := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancelShutdown()
+
+	if err := e.Shutdown(ctxShutdown); err != nil {
+		logger.Error("Server forced to shutdown", "error", err)
 	}
+
+	// Mongodbyi bağlantısını kapat
+	if err := client.Disconnect(ctxShutdown); err != nil {
+		logger.Error("Failed to disconnect from MongoDB", "error", err)
+	} else {
+		logger.Info("MongoDB connection closed")
+	}
+
+	logger.Info("Server exited properly")
 }

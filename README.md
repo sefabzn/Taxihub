@@ -60,6 +60,7 @@ The services are orchestrated using `docker-compose`, allowing the entire applic
 *   **API Documentation:** Interactive API documentation is available through Swagger UI.
 *   **Input Validation:** Robust input validation using struct tags to ensure data integrity.
 *   **Structured Logging:** Uses `log/slog` for consistent JSON-formatted application logs.
+*   **Graceful Shutdown:** Ensures clean termination of the application by handling `SIGTERM` signal, completing active requests, and closing database connections.
 
 ## API Endpoints
 

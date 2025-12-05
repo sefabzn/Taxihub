@@ -20,6 +20,7 @@ services:
       - "4041:4041"
     environment:
       - MONGO_URI=mongodb://mongodb:27017 # "mongodb" servisine referans veriyoruz
+    stop_grace_period: 15s # driver-service "gracefully shutdown" için 10 saniye kullandığından, erken sonlandırmayı önlemek için Docker'ın tolerans süresini 15 saniyeye ayarlıyorum.
     depends_on:
       - mongodb
 
