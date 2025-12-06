@@ -1,5 +1,7 @@
 # TaxiHub - A Go-based Microservices Application
 
+![CI](https://github.com/sefabzn/taxihub/actions/workflows/ci.yml/badge.svg)
+
 TaxiHub is a backend application designed to simulate a taxi-calling service. It consists of two main microservices: an API Gateway and a Driver Service, all containerized with Docker. The application is built with Go, using the Echo web framework and MongoDB for data storage.
 
 ## Architecture
