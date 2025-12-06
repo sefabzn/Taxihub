@@ -1,0 +1,267 @@
+{
+	"info": {
+		"_postman_id": "dd62e3bb-9c6e-453e-acf1-0ef9417ec8c8",
+		"name": "TaxiHub Collection",
+		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
+		"_exporter_id": "15513224"
+	},
+	"item": [
+		{
+			"name": "Get Drivers",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": {
+						"token": "{{authToken}}"
+					}
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:4040/drivers?page={{page}}&pageSize={{pageSize}}",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "4040",
+					"path": [
+						"drivers"
+					],
+					"query": [
+						{
+							"key": "page",
+							"value": "{{page}}"
+						},
+						{
+							"key": "pageSize",
+							"value": "{{pageSize}}"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Add Driver",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Parse the response body",
+							"const responseData = pm.response.json();",
+							"",
+							"// Extract the id from the response",
+							"const driverId = responseData.data.id;",
+							"",
+							"// Set the id to the collection variable",
+							"pm.collectionVariables.set(\"idToUpdate\", driverId);",
+							"",
+							"// Log for verification",
+							"console.log(\"Driver ID set to idToUpdate:\", driverId);"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				},
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": {
+						"token": "{{authToken}}"
+					}
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n    \"firstName\": \"Mahmut\",\r\n    \"lastName\": \"Kazuk\",\r\n    \"plate\": \"34ZKC12\",\r\n    \"taxiType\": \"sari\",\r\n    \"carBrand\": \"Reanult\",\r\n    \"carModel\": \"Broadway\",\r\n    \"location\": {\r\n        \"lat\": 41.1230,\r\n        \"lon\": 30.1100\r\n    }\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": "http://localhost:4040/drivers"
+			},
+			"response": []
+		},
+		{
+			"name": "Get Nearby",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": {
+						"token": "{{authToken}}"
+					}
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:4040/drivers/nearby?lat={{lat}}&lon={{lon}}&taxiType={{taxiType}}",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "4040",
+					"path": [
+						"drivers",
+						"nearby"
+					],
+					"query": [
+						{
+							"key": "lat",
+							"value": "{{lat}}"
+						},
+						{
+							"key": "lon",
+							"value": "{{lon}}"
+						},
+						{
+							"key": "taxiType",
+							"value": "{{taxiType}}"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Update Driver",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": {
+						"token": "{{authToken}}"
+					}
+				},
+				"method": "PUT",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n    \"lastName\": \"Kazman123\",\r\n    \"location\": {\r\n        \"lat\": 40.1230,\r\n        \"lon\": 31.1100\r\n    }\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": "http://localhost:4040/drivers/{{idToUpdate}}"
+			},
+			"response": []
+		},
+		{
+			"name": "Get Access Token",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Extract the token from the response JSON",
+							"const responseData = pm.response.json();",
+							"const token = responseData.token;",
+							"",
+							"// Save it to a collection variable named \"authToken\"",
+							"pm.collectionVariables.set(\"authToken\", token);",
+							"",
+							"// Log confirmation message",
+							"console.log(\"Auth token extracted and saved to collection variable 'authToken':\", token);"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "GET",
+				"header": [],
+				"url": "http://localhost:4040/auth/token"
+			},
+			"response": []
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"requests": {},
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"requests": {},
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "lat",
+			"value": ""
+		},
+		{
+			"key": "lon",
+			"value": ""
+		},
+		{
+			"key": "taxiType",
+			"value": ""
+		},
+		{
+			"key": "page",
+			"value": ""
+		},
+		{
+			"key": "pageSize",
+			"value": ""
+		},
+		{
+			"key": "idToUpdate",
+			"value": ""
+		},
+		{
+			"key": "authToken",
+			"value": ""
+		}
+	]
+}
