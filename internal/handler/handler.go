@@ -8,6 +8,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 	"github.com/sefabzn/TaxiHub/internal/domain"
+	"github.com/sefabzn/TaxiHub/internal/dto"
 	"github.com/sefabzn/TaxiHub/pkg/utils"
 )
 
@@ -32,16 +33,35 @@ func NewDriverHandler(e *echo.Echo, service domain.DriverService, logger *slog.L
 }
 
 func (h *DriverHandler) RegisterDriver(c echo.Context) error {
-	var driver domain.Driver
-	// JSON body'yi struct'a bind et
-	if err := c.Bind(&driver); err != nil {
+	var req dto.CreateDriverRequest
+	// JSON body'yi DTO'ya bind et
+	if err := c.Bind(&req); err != nil {
 		h.logger.Warn("Failed to bind driver request", "error", err)
 		return c.JSON(http.StatusBadRequest, utils.ErrorResponse("Invalid request format", err))
 	}
 
-	id, err := h.service.RegisterDriver(c.Request().Context(), &driver)
+	// DTOyu handler'da validate ediyoruz
+	if err := c.Validate(req); err != nil {
+		h.logger.Warn("Validation failed", "error", err)
+		return c.JSON(http.StatusBadRequest, utils.ErrorResponse("Validation failed", err))
+	}
+
+	// DTO -> Domain Mapping
+	driver := &domain.Driver{
+		FirstName: req.FirstName,
+		LastName:  req.LastName,
+		Plate:     req.Plate,
+		TaxiType:  req.TaxiType,
+		CarBrand:  req.CarBrand,
+		CarModel:  req.CarModel,
+		Location: domain.Location{
+			Lat: req.Location.Lat,
+			Lon: req.Location.Lon,
+		},
+	}
+
+	id, err := h.service.RegisterDriver(c.Request().Context(), driver)
 	if err != nil {
-		// Loglama service katmanında yapıldı, burada sadece error dönüyoruz veya handler seviyesinde ekstra log atıyoruz
 		h.logger.Error("Failed to register driver", "error", err)
 		return c.JSON(http.StatusInternalServerError, utils.ErrorResponse("The driver could not be saved.", err))
 	}
@@ -62,7 +82,30 @@ func (h *DriverHandler) ListDrivers(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, utils.ErrorResponse("Drivers could not be listed", err))
 	}
 
-	return c.JSON(http.StatusOK, utils.SuccessResponse("Drivers listed", drivers))
+	// Domain -> DTO Mapping
+	// Driver Response DTOsu ile Domain.Driver entity'si şuanki uygulamada aynı olduğu için
+	// gereksiz kod yazıyoruz gibi düşünülebilir fakat
+	// uygulamanın ölçeklenebilir olması için bu şekilde yapıyoruz.
+	driverDTOs := make([]dto.DriverResponse, len(drivers))
+	for i, d := range drivers {
+		driverDTOs[i] = dto.DriverResponse{
+			ID:        d.ID,
+			FirstName: d.FirstName,
+			LastName:  d.LastName,
+			Plate:     d.Plate,
+			TaxiType:  d.TaxiType,
+			CarBrand:  d.CarBrand,
+			CarModel:  d.CarModel,
+			Location: dto.LocationRequest{
+				Lat: d.Location.Lat,
+				Lon: d.Location.Lon,
+			},
+			CreatedAt: d.CreatedAt,
+			UpdatedAt: d.UpdatedAt,
+		}
+	}
+
+	return c.JSON(http.StatusOK, utils.SuccessResponse("Drivers listed", driverDTOs))
 }
 
 func (h *DriverHandler) FindNearbyDrivers(c echo.Context) error {
@@ -87,19 +130,49 @@ func (h *DriverHandler) FindNearbyDrivers(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, utils.ErrorResponse("An error occurred while searching for a driver nearby", err))
 	}
 
-	return c.JSON(http.StatusOK, utils.SuccessResponse("Nearby drivers found", results))
+	// Domain -> DTO Mapping
+	nearbyDTOs := make([]dto.NearbyDriverResponse, len(results))
+	for i, r := range results {
+		nearbyDTOs[i] = dto.NearbyDriverResponse{
+			FirstName:  r.FirstName,
+			LastName:   r.LastName,
+			Plate:      r.Plate,
+			DistanceKm: r.DistanceKm,
+		}
+	}
+
+	return c.JSON(http.StatusOK, utils.SuccessResponse("Nearby drivers found", nearbyDTOs))
 }
 
 func (h *DriverHandler) UpdateDriver(c echo.Context) error {
 	id := c.Param("id")
-	var driver domain.Driver
+	var req dto.UpdateDriverRequest
 
-	if err := c.Bind(&driver); err != nil {
+	if err := c.Bind(&req); err != nil {
 		h.logger.Warn("Failed to bind update driver request", "error", err)
 		return c.JSON(http.StatusBadRequest, utils.ErrorResponse("Invalid request format", err))
 	}
+	// Update DTOyu handler'da validate ediyoruz
+	if err := c.Validate(req); err != nil {
+		h.logger.Warn("Validation failed", "error", err)
+		return c.JSON(http.StatusBadRequest, utils.ErrorResponse("Validation failed", err))
+	}
+	// DTO -> Domain Mapping Partial update için geçerli çünkü
+	// updateDriverRequest DTO'sunu partial update için uygun validasyonlarla tasarladık
+	driver := &domain.Driver{
+		FirstName: req.FirstName,
+		LastName:  req.LastName,
+		Plate:     req.Plate,
+		TaxiType:  req.TaxiType,
+		CarBrand:  req.CarBrand,
+		CarModel:  req.CarModel,
+		Location: domain.Location{
+			Lat: req.Location.Lat,
+			Lon: req.Location.Lon,
+		},
+	}
 
-	if err := h.service.UpdateDriver(c.Request().Context(), id, &driver); err != nil {
+	if err := h.service.UpdateDriver(c.Request().Context(), id, driver); err != nil {
 		h.logger.Error("Failed to update driver", "id", id, "error", err)
 		return c.JSON(http.StatusInternalServerError, utils.ErrorResponse("The driver could not be updated", err))
 	}

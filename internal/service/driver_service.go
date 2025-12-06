@@ -7,29 +7,24 @@ import (
 	"sort"
 	"time"
 
-	"github.com/go-playground/validator/v10"
 	"github.com/sefabzn/TaxiHub/internal/domain"
 )
 
 type driverService struct {
-	repo     domain.DriverRepository
-	validate *validator.Validate
-	logger   *slog.Logger
+	repo   domain.DriverRepository
+	logger *slog.Logger
 }
 
 func NewDriverService(repo domain.DriverRepository, logger *slog.Logger) domain.DriverService {
 	return &driverService{
-		repo:     repo,
-		validate: validator.New(),
-		logger:   logger,
+		repo:   repo,
+		logger: logger,
 	}
 }
 
 func (s *driverService) RegisterDriver(ctx context.Context, driver *domain.Driver) (string, error) {
-	if err := s.validate.Struct(driver); err != nil {
-		s.logger.Warn("Driver validation failed", "error", err, "driver", driver)
-		return "Error registering the driver", err
-	}
+	// Validation handler katmanında DTO üzerinde yapılıyor.
+	// Domain objesi buraya geldiğinde valid kabul edilebilir veya domain kuralları burada işletilebilir.
 
 	id, err := s.repo.Create(ctx, driver)
 	if err != nil {

@@ -58,7 +58,8 @@ The services are orchestrated using `docker-compose`, allowing the entire applic
 *   **Scalable Architecture:** The microservices design allows for independent scaling of each component.
 *   **Containerized:** The entire application is containerized using Docker, making it easy to deploy and run in any environment.
 *   **API Documentation:** Interactive API documentation is available through Swagger UI.
-*   **Input Validation:** Robust input validation using struct tags to ensure data integrity.
+*   **Clean Architecture:** Usage of Data Transfer Objects (DTOs) to decouple API from Domain.
+*   **Input Validation:** Robust input validation on DTOs using `go-playground/validator`.
 *   **Structured Logging:** Uses `log/slog` for consistent JSON-formatted application logs.
 *   **Graceful Shutdown:** Ensures clean termination of the application by handling `SIGTERM` signal, completing active requests, and closing database connections.
 

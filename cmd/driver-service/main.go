@@ -15,6 +15,7 @@ import (
 	"github.com/sefabzn/TaxiHub/internal/handler"
 	"github.com/sefabzn/TaxiHub/internal/repository"
 	"github.com/sefabzn/TaxiHub/internal/service"
+	"github.com/sefabzn/TaxiHub/pkg/utils"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
@@ -58,6 +59,9 @@ func main() {
 
 	// Echo Framework başlatma
 	e := echo.New()
+
+	// Validator setup
+	e.Validator = utils.NewValidator()
 
 	// Middleware'ler (Loglama ve Recover)
 	e.Use(middleware.Logger())
